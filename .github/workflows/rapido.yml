@@ -1,0 +1,37 @@
+name: Precios rápidos (cada 30 minutos)
+
+on:
+  workflow_dispatch:          # disparo principal: cron-job.org cada 30 minutos
+  schedule:
+    - cron: "15,45 * * * *"   # respaldo (el horario de GitHub llega con atraso o no corre)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rapido
+  cancel-in-progress: false
+
+jobs:
+  rapido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            rapido
+            rapido.json
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+      - name: Consultar precios
+        run: python3 rapido/rapido.py
+      - name: Publicar
+        run: |
+          git config user.name "radar-rapido"
+          git config user.email "rapido@users.noreply.github.com"
+          git add rapido.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Precios rápidos $(date -u +%H:%M)"
+          for i in 1 2 3 4; do git push && exit 0; git pull --rebase; done
+          exit 1
