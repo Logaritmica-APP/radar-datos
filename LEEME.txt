@@ -1,0 +1,3 @@
+Copias para revisión.
+- Radar Económico 0.1.28
+- Radar Sectores 0.2.15
